@@ -11,12 +11,12 @@
     <h1>土地複丈規費試算</h1>
     <form id="land-form">
       <label for="district">行政區：</label>
-      <select id="district" name="district">
+      <select id="district" name="district" required>
         <option value="">請選擇行政區</option>
       </select>
 
       <label for="section">地段：</label>
-      <select id="section" name="section">
+      <select id="section" name="section" required disabled>
         <option value="">請先選擇行政區</option>
       </select>
 
@@ -30,12 +30,17 @@
         <option value="分割案件">分割案件</option>
       </select>
 
+      <div id="appraisal-fields" style="display: none;">
+        <label for="appraisal-points">鑑定點數：</label>
+        <input type="number" id="appraisal-points" name="appraisal-points" min="0" step="1" placeholder="請輸入鑑定點數（5點為1單位）">
+      </div>
+
       <div id="partition-fields" style="display: none;">
         <label for="partition-lines">分割線段數：</label>
-        <input type="number" id="partition-lines" name="partition-lines" min="0" placeholder="請輸入分割線段數">
+        <input type="number" id="partition-lines" name="partition-lines" min="0" step="1" placeholder="請輸入分割線段數">
 
         <label for="confirmation-points">確認點數：</label>
-        <input type="number" id="confirmation-points" name="confirmation-points" min="0" placeholder="請輸入確認界址點數">
+        <input type="number" id="confirmation-points" name="confirmation-points" min="0" step="1" placeholder="請輸入確認界址點數">
       </div>
 
       <button type="submit">查詢</button>
