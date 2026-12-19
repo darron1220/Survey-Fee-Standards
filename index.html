@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>土地複丈規費試算</title>
+  <meta name="description" content="依土地複丈費及建築改良物測量費收費標準（112年版）附表一試算土地鑑界與分割複丈費">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -21,7 +22,7 @@
       </select>
 
       <label for="land-number">地號：</label>
-      <input type="text" id="land-number" name="land-number" placeholder="地號為8碼，如320-1為03200001" required>
+      <input type="text" id="land-number" name="land-number" placeholder="地號為8碼，如320-1為03200001" inputmode="numeric" pattern="[0-9]{8}" required>
 
       <label for="case-type">案件類型：</label>
       <select id="case-type" name="case-type" required>
@@ -31,16 +32,17 @@
       </select>
 
       <div id="appraisal-fields" style="display: none;">
-        <label for="appraisal-points">鑑定點數：</label>
-        <input type="number" id="appraisal-points" name="appraisal-points" min="0" step="1" placeholder="請輸入鑑定點數（5點為1單位）">
+        <label for="appraisal-points">指定鑑定界址點數：</label>
+        <input type="number" id="appraisal-points" name="appraisal-points" min="1" step="1" inputmode="numeric" placeholder="至少1點；每5點為1單位，不足5點以5點計">
       </div>
 
       <div id="partition-fields" style="display: none;">
         <label for="partition-lines">分割線段數：</label>
-        <input type="number" id="partition-lines" name="partition-lines" min="0" step="1" placeholder="請輸入分割線段數">
+        <p class="hint">施測費每線段500元，含界標成本；因地籍圖圖幅切分之線段不得重複計數。</p>
+        <input type="number" id="partition-lines" name="partition-lines" min="1" step="1" inputmode="numeric" placeholder="至少1線段">
 
-        <label for="confirmation-points">確認點數：</label>
-        <input type="number" id="confirmation-points" name="confirmation-points" min="0" step="1" placeholder="請輸入確認界址點數">
+        <label for="confirmation-points">未能埋設界標一併申請確定界址點數：</label>
+        <input type="number" id="confirmation-points" name="confirmation-points" min="0" step="1" inputmode="numeric" placeholder="無則填0；每點加繳200元">
       </div>
 
       <button type="submit">查詢</button>

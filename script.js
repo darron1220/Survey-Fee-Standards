@@ -63,19 +63,19 @@ caseTypeSelect.addEventListener('change', () => {
   partitionFields.style.display = caseTypeSelect.value === '分割案件' ? 'block' : 'none';
 });
 
-function readNonNegativeInt(id, label) {
+function readIntAtLeast(id, label, min) {
   const raw = $(id).value.trim();
   const value = Number(raw);
-  if (raw === '' || !Number.isInteger(value) || value < 0) {
-    throw new Error(`${label}必須是非負整數`);
+  if (raw === '' || !Number.isInteger(value) || value < min) {
+    throw new Error(`${label}必須是 ${min} 以上的整數`);
   }
   return value;
 }
 
-function getBaseFee(area, tiers) {
+function getTier(area, tiers) {
   const tier = tiers.find((t) => area >= t.min && (t.max === null || area < t.max));
   if (!tier) throw new Error(`面積 ${area} 不在收費級距內`);
-  return tier.baseFee;
+  return tier;
 }
 
 async function calculateFee(landData, caseType, inputs) {
@@ -86,17 +86,30 @@ async function calculateFee(landData, caseType, inputs) {
   const feeStandard = feeData.find((item) => item['案件類型'] === caseType);
   if (!feeStandard) throw new Error('費用資料錯誤：找不到案件類型');
 
-  const baseFee = getBaseFee(area, feeStandard.tiers);
+  const tier = getTier(area, feeStandard.tiers);
+  const baseFee = tier.baseFee;
+  const lines = [
+    `登記面積：${area} 平方公尺（${caseType === '分割案件' ? '分割前每筆地號' : '每筆地號'}）`,
+    `基本費級距：${tier.級距 ?? ''}，基本費 ${baseFee} 元`,
+  ];
   let extraFee = 0;
   if (caseType === '鑑界案件') {
-    // 依鑑定點數計收，5 點為 1 單位（不足 1 單位以 1 單位計）
+    // 附表一：每 5 個指定鑑定界址點 1 單位，不足 5 點以 5 點計
     const { pointsPerUnit, unitFee } = feeStandard.survey;
-    extraFee = Math.ceil(inputs.appraisalPoints / pointsPerUnit) * unitFee;
+    const units = Math.ceil(inputs.appraisalPoints / pointsPerUnit);
+    extraFee = units * unitFee;
+    lines.push(`施測費：鑑定 ${inputs.appraisalPoints} 點 ÷ ${pointsPerUnit} 點/單位 = ${units} 單位 × ${unitFee} 元 = ${extraFee} 元（含界標成本）`);
   } else if (caseType === '分割案件') {
-    extraFee = inputs.partitionLines * feeStandard.lineFee
-      + inputs.confirmationPoints * feeStandard.confirmationFee;
+    const lineFeeTotal = inputs.partitionLines * feeStandard.lineFee;
+    const confirmationTotal = inputs.confirmationPoints * feeStandard.confirmationFee;
+    extraFee = lineFeeTotal + confirmationTotal;
+    lines.push(`施測費：${inputs.partitionLines} 線段 × ${feeStandard.lineFee} 元 = ${lineFeeTotal} 元（含界標成本；圖幅切分線段不重複計）`);
+    if (inputs.confirmationPoints > 0) {
+      lines.push(`確定界址點加繳：${inputs.confirmationPoints} 點 × ${feeStandard.confirmationFee} 元 = ${confirmationTotal} 元（未能埋設界標一併申請）`);
+    }
   }
-  showResult(`總施測費用: ${baseFee + extraFee} 元 (基本費 ${baseFee} + 加收 ${extraFee})`);
+  lines.push(`總費用：${baseFee + extraFee} 元（基本費 ${baseFee} + 施測費等 ${extraFee}）`);
+  showResult(lines.join('\n'));
 }
 
 $('land-form').addEventListener('submit', async (event) => {
@@ -122,10 +135,10 @@ $('land-form').addEventListener('submit', async (event) => {
 
   try {
     const inputs = caseType === '鑑界案件'
-      ? { appraisalPoints: readNonNegativeInt('appraisal-points', '鑑定點數') }
+      ? { appraisalPoints: readIntAtLeast('appraisal-points', '指定鑑定界址點數', 1) }
       : {
-          partitionLines: readNonNegativeInt('partition-lines', '分割線段數'),
-          confirmationPoints: readNonNegativeInt('confirmation-points', '確認點數'),
+          partitionLines: readIntAtLeast('partition-lines', '分割線段數', 1),
+          confirmationPoints: readIntAtLeast('confirmation-points', '確定界址點數', 0),
         };
     const data = await fetchJson(mapping.file);
     const landData = data.find(
